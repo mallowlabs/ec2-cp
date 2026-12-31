@@ -13,14 +13,14 @@ func sendFile(file string, port int) (int64, error) {
 	if err != nil {
 		return -1, err
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	bf := bufio.NewReader(f)
 
 	conn, err := net.Dial("tcp", net.JoinHostPort("", strconv.Itoa(port)))
 	if err != nil {
 		return -1, err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	written, err := io.Copy(conn, bf)
 	if err != nil {

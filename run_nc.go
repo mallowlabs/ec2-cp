@@ -90,12 +90,14 @@ echo {{.DoneEchoExpr}}
 // read from again (e.g. via verifyRemoteSha256).
 func runNc(cfg aws.Config, target string, remoteFile string, port int) (*datachannel.SsmDataChannel, <-chan struct{}, error) {
 	buf := &strings.Builder{}
-	bootAgentTmpl.Execute(buf, bootAgentTmplData{
+	if err := bootAgentTmpl.Execute(buf, bootAgentTmplData{
 		Cmd: "/tmp/tncl", Port: port, Filename: remoteFile,
 		// $arch is expanded by the remote shell, not here.
 		URLTmpl:       "https://github.com/fujiwara/tncl/releases/download/" + tnclVersion + "/tncl-$arch-linux-musl",
 		ReadyEchoExpr: echoQuoted(readyMarker), SetupFailedEchoExpr: echoQuoted(setupFailedMarker),
-		DoneEchoExpr: echoQuoted(doneMarker)})
+		DoneEchoExpr: echoQuoted(doneMarker)}); err != nil {
+		return nil, nil, err
+	}
 	cmd := buf.String()
 
 	c := new(datachannel.SsmDataChannel)
@@ -211,7 +213,6 @@ func streamRemoteOutput(c *datachannel.SsmDataChannel, readyErr *error, ready ch
 			seen.Write(payload)
 			trimSeen(&seen)
 			if !readyFound && strings.Contains(seen.String(), setupFailedMarker) {
-				readyFound = true
 				*readyErr = errors.New("remote agent setup failed, see the [remote] output above")
 				close(ready)
 				return
@@ -273,8 +274,8 @@ func verifyRemoteSha256(c *datachannel.SsmDataChannel, remoteFile string) (strin
 }
 
 func closeNc(c *datachannel.SsmDataChannel) {
-	io.Copy(c, strings.NewReader("exit\n")) // root
-	io.Copy(c, strings.NewReader("exit\n")) // ssm-user
+	_, _ = io.Copy(c, strings.NewReader("exit\n")) // root
+	_, _ = io.Copy(c, strings.NewReader("exit\n")) // ssm-user
 	time.Sleep(200 * time.Millisecond)
 	_ = c.DisconnectPort()
 	_ = c.TerminateSession()

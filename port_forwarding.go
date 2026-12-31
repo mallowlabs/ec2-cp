@@ -53,7 +53,7 @@ func startPortForwarding(c *datachannel.SsmDataChannel, localPort int, ready cha
 	if err != nil {
 		return fail(err)
 	}
-	defer lsnr.Close()
+	defer func() { _ = lsnr.Close() }()
 	log.Printf("listening on %s", lsnr.Addr())
 	// Signal readiness now, before the blocking Accept below: the caller starts sending as soon as
 	// this fires, and that connection is what Accept is waiting for.
@@ -67,7 +67,7 @@ func startPortForwarding(c *datachannel.SsmDataChannel, localPort int, ready cha
 	if err != nil {
 		return err
 	}
-	defer conn.Close()
+	defer func() { _ = conn.Close() }()
 
 	go func() {
 		for data := range rc.inbound {

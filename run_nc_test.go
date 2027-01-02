@@ -32,7 +32,7 @@ func setupScript(t *testing.T, script string, cmd string) string {
 
 	var kept []string
 	started := false
-	for _, line := range strings.Split(script, "\n") {
+	for line := range strings.SplitSeq(script, "\n") {
 		if strings.HasPrefix(line, "cd ") {
 			started = true
 			continue

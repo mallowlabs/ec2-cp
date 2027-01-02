@@ -40,7 +40,7 @@ func ec2Cp(localFile string, dest string) {
 		log.Fatal(err)
 	}
 
-	target := strings.Split(dest, ":")[0]
+	target, _, _ := strings.Cut(dest, ":")
 	destFile := strings.Split(dest, ":")[1]
 	if strings.HasSuffix(destFile, "/") {
 		destFile = destFile + filepath.Base(localFile)
